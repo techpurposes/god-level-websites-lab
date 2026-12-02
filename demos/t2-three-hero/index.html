@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test 2 - Three.js + GSAP scroll hero</title>
+<style>*{margin:0}body{background:#05060a;color:#eee;font-family:system-ui,sans-serif}canvas{position:fixed;inset:0;width:100%;height:100%}
+section{height:100vh;display:flex;align-items:flex-end;padding:0 7vw 12vh;position:relative}h1{font-size:clamp(34px,6vw,88px);letter-spacing:-.04em;line-height:.95;max-width:12ch}p{opacity:.6;margin-top:14px;max-width:34ch}</style></head><body>
+<canvas id="c"></canvas>
+<section><div><h1>One scene. Scroll drives the camera.</h1><p>Test 2: procedural Three.js, no AI assets.</p></div></section>
+<section><div><h1>Particles become a ring.</h1></div></section>
+<section><div><h1>Then a tunnel.</h1></div></section>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script><script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/ScrollTrigger.min.js"></script><script src="https://cdn.jsdelivr.net/npm/lenis/dist/lenis.min.js"></script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170/build/three.module.js';
+gsap.registerPlugin(ScrollTrigger);const lenis=new Lenis();lenis.on('scroll',ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));
+const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));
+const s=new THREE.Scene();s.fog=new THREE.FogExp2(0x05060a,.012);const cam=new THREE.PerspectiveCamera(60,1,.1,200);
+const N=6000,g=new THREE.BufferGeometry(),pos=new Float32Array(N*3),ring=new Float32Array(N*3),tun=new Float32Array(N*3),col=new Float32Array(N*3);
+for(let i=0;i<N;i++){const a=Math.random()*6.283;pos.set([(Math.random()-.5)*30,(Math.random()-.5)*30,(Math.random()-.5)*30],i*3);
+ ring.set([Math.cos(a)*6,Math.sin(a)*6,(Math.random()-.5)*1.5],i*3);const b=Math.random()*6.283;tun.set([Math.cos(b)*4,Math.sin(b)*4,-Math.random()*80],i*3);
+ const c=new THREE.Color().setHSL(.55+Math.random()*.2,.8,.6);col.set([c.r,c.g,c.b],i*3)}
+g.setAttribute('position',new THREE.BufferAttribute(pos.slice(),3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
+const pts=new THREE.Points(g,new THREE.PointsMaterial({size:.09,vertexColors:true,transparent:true,opacity:.9}));s.add(pts);cam.position.z=14;
+const st={a:0,b:0,z:14};
+function size(){r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}size();addEventListener('resize',size);
+gsap.timeline({scrollTrigger:{trigger:document.body,start:'top top',end:'bottom bottom',scrub:1}}).to(st,{a:1,duration:1,ease:'none'}).to(st,{b:1,z:-8,duration:1,ease:'none'});
+const P=g.attributes.position;
+r.setAnimationLoop(t=>{for(let i=0;i<N*3;i++){const v=pos[i]+(ring[i]-pos[i])*st.a;P.array[i]=v+(tun[i]-v)*st.b}P.needsUpdate=true;pts.rotation.z=t*.00008;cam.position.z=st.z;r.render(s,cam)});
+</script></body></html>
